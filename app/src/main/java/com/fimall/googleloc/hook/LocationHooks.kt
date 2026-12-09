@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import com.fimall.googleloc.data.Prefs
+import com.fimall.googleloc.data.Targets
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.lang.reflect.Method
@@ -34,10 +35,14 @@ object LocationHooks {
         this.module = module
         this.prefs = prefs
 
-        if (packageName == GMS_PACKAGE) {
+        if (packageName == Targets.GMS) {
             installGmsReportingHooks(classLoader)
         } else {
-            installConsumerPresentationHooks()
+            val thirdParty = packageName in Targets.THIRD_PARTY
+            installConsumerPresentationHooks(requireThirdParty = thirdParty)
+            if (thirdParty) {
+                module.log(Log.INFO, TAG, "third-party presentation mode for $packageName")
+            }
         }
         module.log(Log.INFO, TAG, "hooks installed in $packageName")
     }
@@ -86,24 +91,26 @@ object LocationHooks {
         }
     }
 
-    private fun installConsumerPresentationHooks() {
+    private fun installConsumerPresentationHooks(requireThirdParty: Boolean) {
         val loc = Location::class.java
 
-        hookGetter(loc, "getLatitude") { current -> configOrNull()?.latitude ?: current }
-        hookGetter(loc, "getLongitude") { current -> configOrNull()?.longitude ?: current }
-        hookGetter(loc, "getAccuracy") { current -> configOrNull()?.accuracy ?: current }
-        hookGetter(loc, "getAltitude") { current -> configOrNull()?.altitude ?: current }
+        hookGetter(loc, "getLatitude") { current -> configOrNull(requireThirdParty)?.latitude ?: current }
+        hookGetter(loc, "getLongitude") { current -> configOrNull(requireThirdParty)?.longitude ?: current }
+        hookGetter(loc, "getAccuracy") { current -> configOrNull(requireThirdParty)?.accuracy ?: current }
+        hookGetter(loc, "getAltitude") { current -> configOrNull(requireThirdParty)?.altitude ?: current }
 
-        forceFalse(loc, "isFromMockProvider")
+        forceFalse(loc, "isFromMockProvider", requireThirdParty)
         if (Build.VERSION.SDK_INT >= 31) {
-            forceFalse(loc, "isMock")
+            forceFalse(loc, "isMock", requireThirdParty)
         }
     }
 
     // ── helpers ────────────────────────────────────────────────────────────
 
-    private fun isEnabled(): Boolean = try {
-        prefs.getBoolean(Prefs.KEY_ENABLED, false)
+    private fun isEnabled(requireThirdParty: Boolean = false): Boolean = try {
+        prefs.getBoolean(Prefs.KEY_ENABLED, false) &&
+            (!requireThirdParty ||
+                prefs.getBoolean(Prefs.KEY_THIRD_PARTY_ENABLED, Prefs.DEFAULT_THIRD_PARTY_ENABLED))
     } catch (_: Throwable) { false }
 
     private fun isMdmEnabled(): Boolean = try {
@@ -113,9 +120,9 @@ object LocationHooks {
         false
     }
 
-    private fun configOrNull(): FakeConfig? {
+    private fun configOrNull(requireThirdParty: Boolean = false): FakeConfig? {
         return try {
-            if (!prefs.getBoolean(Prefs.KEY_ENABLED, false)) return null
+            if (!isEnabled(requireThirdParty)) return null
             val lat = readDouble(Prefs.KEY_LAT, Prefs.DEFAULT_LAT) ?: return null
             val lng = readDouble(Prefs.KEY_LNG, Prefs.DEFAULT_LNG) ?: return null
             val alt = readDouble(Prefs.KEY_ALT, Prefs.DEFAULT_ALT) ?: return null
@@ -424,7 +431,7 @@ object LocationHooks {
         }
     }
 
-    private fun forceFalse(clazz: Class<*>, method: String) {
+    private fun forceFalse(clazz: Class<*>, method: String, requireThirdParty: Boolean) {
         try {
             val m = clazz.getMethod(method)
             module.hook(m)
@@ -432,14 +439,13 @@ object LocationHooks {
                 .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept { chain ->
                     val result = chain.proceed()
-                    if (isEnabled()) false else result
+                    if (isEnabled(requireThirdParty)) false else result
                 }
             module.log(Log.INFO, TAG, "installed consumer mock-state hook: ${clazz.name}#$method")
         } catch (_: Throwable) { }
     }
 
     private const val TAG = "GoogleLoc"
-    private const val GMS_PACKAGE = "com.google.android.gms"
     private val PERIODIC_ACTIONS = setOf(
         "com.google.android.gms.locationsharingreporter.service.reporting.periodic.ACTION_PERIODIC_LOCATION_UPDATE",
         "com.google.android.gms.locationsharingreporter.service.reporting.periodic.ACTION_NEW_START_REPORTING_REQUEST",

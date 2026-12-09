@@ -4,7 +4,7 @@
 ![Xposed API](https://img.shields.io/badge/Xposed%20API-102-informational)
 ![minSdk](https://img.shields.io/badge/minSdk-26-green)
 
-一个基于 **LibXposed API 102** 的 Xposed / LSPosed 模块，只让 **Google 系应用**在特定的位置上报路径上使用伪造的 WGS-84 坐标，而不影响其他应用通过 GMS Fused 拿到真实位置。
+一个基于 **LibXposed API 102** 的 Xposed / LSPosed 模块，只让 **Google 系应用**与 **Meta / X 系应用**在特定的位置读取或上报路径上使用伪造的 WGS-84 坐标，而不影响其他应用通过 GMS Fused 拿到真实位置。
 
 > 本项目需要 Root + LSPosed（或支持 LibXposed API 102 的框架）。普通设备无法使用。
 
@@ -17,6 +17,7 @@
 本模块刻意采用**最小侵入**策略：
 
 - **消费者进程**（Chrome / Maps / YouTube / Play / Photos / Gmail / Google App）：只 Hook `Location` 的呈现 getter，让界面显示假坐标。
+- **Meta / X 系应用**（Facebook / Messenger / Facebook Lite / Instagram / Threads / WhatsApp / WhatsApp Business / X）：同样只 Hook `Location` 的呈现 getter，由独立的第三方应用开关控制；这些应用内部的签到、发帖、附近的人等读取到的都是虚拟坐标。
 - **GMS 进程**（`com.google.android.gms`）：**只** Hook 语义化的上报组件（Location Sharing Reporter、Periodic Reporting、Location Tracking、ULR、FMD Spot、MDM），把它们**参数里**的 `Location` 换成新对象。
 - **绝不**Hook GMS 的 Fused 生产/交付路径，也**绝不**Hook `system_server`。因此第三方应用通过 `FusedLocationProviderClient` 拿到的仍是**真实**位置。
 
@@ -27,9 +28,10 @@
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │  Google 消费者进程 (Chrome / Maps / YouTube / ...)            │
+│  Meta / X 系应用 (Facebook / Instagram / WhatsApp / X / ...)  │
 │  Hook: Location.getLatitude/getLongitude/getAltitude/        │
 │        getAccuracy, isFromMockProvider, isMock               │
-│  → 界面呈现假坐标，且不暴露 mock 标记                          │
+│  → 应用内呈现与读取假坐标，且不暴露 mock 标记                  │
 └──────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────────────────────────────────────────┐
@@ -63,8 +65,16 @@
 | `com.google.android.gm` | 消费者呈现 Hook |
 | `com.google.android.youtube` | 消费者呈现 Hook |
 | `com.google.android.apps.photos` | 消费者呈现 Hook |
+| `com.facebook.katana` | 第三方呈现 Hook（第三方开关） |
+| `com.facebook.orca` | 第三方呈现 Hook（第三方开关） |
+| `com.facebook.lite` | 第三方呈现 Hook（第三方开关） |
+| `com.instagram.android` | 第三方呈现 Hook（第三方开关） |
+| `com.instagram.barcelona` | 第三方呈现 Hook（第三方开关） |
+| `com.whatsapp` | 第三方呈现 Hook（第三方开关） |
+| `com.whatsapp.w4b` | 第三方呈现 Hook（第三方开关） |
+| `com.twitter.android` | 第三方呈现 Hook（第三方开关） |
 
-`module.prop` 中 `staticScope=false`，你可以在 LSPosed 管理器里自行增删作用域；代码内另有一层 `TARGETS` 白名单做二次校验。
+`module.prop` 中 `staticScope=false`，你可以在 LSPosed 管理器里自行增删作用域；代码内另有一层 `TARGETS` 白名单做二次校验。默认建议作用域为上方 16 个包。
 
 ---
 
@@ -150,6 +160,7 @@ base64 -w0 release.jks > keystore.b64
 
 - **启用虚拟定位**：总开关。关闭时所有路径均使用真实位置。
 - **允许 MDM / 查找我的设备上报**：默认关闭。开启后 MDM / "查找我的设备"上报路径也使用虚拟坐标。
+- **允许第三方应用（Meta / X）**：默认开启。控制 Facebook / Messenger / Facebook Lite / Instagram / Threads / WhatsApp / WhatsApp Business / X 的呈现 Hook；关闭后这些应用读取真实位置，Google 系应用不受影响。
 - **纬度 / 经度 / 海拔 / 精度**：填入 WGS-84 坐标，点击保存。
 
 配置通过框架的 RemotePreferences 保存，被 Hook 的进程只读、UI 进程可写，改动即时生效，无需重启应用。
@@ -159,8 +170,9 @@ base64 -w0 release.jks > keystore.b64
 ## 已知限制
 
 - **依赖 GMS 内部类名**：语义 Hook 针对的 GMS 混淆类名（如 ULR 的 `hbps`）会随 GMS 版本变化，升级 GMS 后可能失效。主路径走稳定类名，混淆类另有 shape 匹配回退。
-- **Fused 路径保持真实**是有意为之：若你的使用场景需要影响第三方应用，本模块**不适用**。
-- 仅覆盖上表所列的 Google 包，不覆盖 `system_server`。
+- **Meta / X 系仅覆盖 `android.location.Location` getter**：应用如果直接读取 `Location.latitude` / `longitude` 公有字段，或使用 native 自建定位模型，可能绕过虚拟坐标；这类应用也普遍带有自己的反作弊检测，不保证全部场景生效。
+- **Fused 路径保持真实**是有意为之：若你的使用场景需要影响未列入作用域的第三方应用，本模块**不适用**。
+- 仅覆盖上表所列的包，不覆盖 `system_server`。
 
 ---
 

@@ -18,6 +18,7 @@ object Prefs {
 
     const val KEY_ENABLED = "enabled"
     const val KEY_MDM_ENABLED = "mdm_enabled"
+    const val KEY_THIRD_PARTY_ENABLED = "third_party_enabled"
     const val KEY_LAT = "lat"      // WGS-84 latitude, decimal degrees, as String
     const val KEY_LNG = "lng"      // WGS-84 longitude, decimal degrees, as String
     const val KEY_ALT = "alt"      // altitude in meters (WGS-84 ellipsoid), as String
@@ -27,4 +28,5 @@ object Prefs {
     const val DEFAULT_LNG = 116.4074
     const val DEFAULT_ALT = 50.0
     const val DEFAULT_ACC = 8.0f
+    const val DEFAULT_THIRD_PARTY_ENABLED = true
 }

@@ -5,6 +5,7 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import com.fimall.googleloc.data.Prefs
+import com.fimall.googleloc.data.Targets
 import com.fimall.googleloc.hook.LocationHooks
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
@@ -47,15 +48,6 @@ class XposedInit : XposedModule() {
 
     companion object {
         private const val TAG = "GoogleLoc"
-        val TARGETS = setOf(
-            "com.android.chrome",
-            "com.google.android.gms",
-            "com.android.vending",
-            "com.google.android.apps.maps",
-            "com.google.android.googlequicksearchbox",
-            "com.google.android.gm",
-            "com.google.android.youtube",
-            "com.google.android.apps.photos",
-        )
+        val TARGETS = Targets.ALL
     }
 }

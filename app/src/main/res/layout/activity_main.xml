@@ -42,6 +42,15 @@
             android:paddingVertical="8dp"
             android:contentDescription="@string/desc_mdm_enabled" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switch_third_party_enabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/title_third_party_enabled"
+            android:textSize="16sp"
+            android:paddingVertical="8dp"
+            android:contentDescription="@string/desc_third_party_enabled" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

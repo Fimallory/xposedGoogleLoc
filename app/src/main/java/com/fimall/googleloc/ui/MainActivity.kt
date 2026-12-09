@@ -16,6 +16,7 @@ class MainActivity : AppCompatActivity(), App.ServiceStateListener {
 
     private lateinit var switchEnabled: MaterialSwitch
     private lateinit var switchMdmEnabled: MaterialSwitch
+    private lateinit var switchThirdPartyEnabled: MaterialSwitch
     private lateinit var editLat: EditText
     private lateinit var editLng: EditText
     private lateinit var editAlt: EditText
@@ -29,6 +30,7 @@ class MainActivity : AppCompatActivity(), App.ServiceStateListener {
 
         switchEnabled = findViewById(R.id.switch_enabled)
         switchMdmEnabled = findViewById(R.id.switch_mdm_enabled)
+        switchThirdPartyEnabled = findViewById(R.id.switch_third_party_enabled)
         editLat = findViewById(R.id.edit_lat)
         editLng = findViewById(R.id.edit_lng)
         editAlt = findViewById(R.id.edit_alt)
@@ -66,6 +68,9 @@ class MainActivity : AppCompatActivity(), App.ServiceStateListener {
             val prefs = service.getRemotePreferences(Prefs.FILE)
             switchEnabled.isChecked = prefs.getBoolean(Prefs.KEY_ENABLED, false)
             switchMdmEnabled.isChecked = prefs.getBoolean(Prefs.KEY_MDM_ENABLED, false)
+            switchThirdPartyEnabled.isChecked = prefs.getBoolean(
+                Prefs.KEY_THIRD_PARTY_ENABLED, Prefs.DEFAULT_THIRD_PARTY_ENABLED
+            )
             editLat.setText(prefs.getString(Prefs.KEY_LAT, Prefs.DEFAULT_LAT.toString()))
             editLng.setText(prefs.getString(Prefs.KEY_LNG, Prefs.DEFAULT_LNG.toString()))
             editAlt.setText(prefs.getString(Prefs.KEY_ALT, Prefs.DEFAULT_ALT.toString()))
@@ -94,6 +99,7 @@ class MainActivity : AppCompatActivity(), App.ServiceStateListener {
             prefs.edit()
                 .putBoolean(Prefs.KEY_ENABLED, switchEnabled.isChecked)
                 .putBoolean(Prefs.KEY_MDM_ENABLED, switchMdmEnabled.isChecked)
+                .putBoolean(Prefs.KEY_THIRD_PARTY_ENABLED, switchThirdPartyEnabled.isChecked)
                 .putString(Prefs.KEY_LAT, lat.toString())
                 .putString(Prefs.KEY_LNG, lng.toString())
                 .putString(Prefs.KEY_ALT, alt.toString())
@@ -109,10 +115,15 @@ class MainActivity : AppCompatActivity(), App.ServiceStateListener {
     private fun updateStatusText() {
         val lat = editLat.text.toString().trim().toDoubleOrNull() ?: Prefs.DEFAULT_LAT
         val lng = editLng.text.toString().trim().toDoubleOrNull() ?: Prefs.DEFAULT_LNG
-        status.text = getString(
+        val base = getString(
             if (switchEnabled.isChecked) R.string.status_on else R.string.status_off,
             lat, lng
         )
+        status.text = if (switchEnabled.isChecked && !switchThirdPartyEnabled.isChecked) {
+            base + getString(R.string.status_third_party_off)
+        } else {
+            base
+        }
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()

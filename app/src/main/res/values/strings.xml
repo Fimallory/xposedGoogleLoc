@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Google 虚拟定位</string>
-    <string name="module_description">仅对 Google 系应用的指定上报路径使用虚拟 WGS-84 坐标；其他应用通过 GMS Fused 获取真实位置。</string>
+    <string name="module_description">对 Google 系应用与 Meta / X 系应用使用虚拟 WGS-84 坐标；其他应用通过 GMS Fused 获取真实位置。</string>
 
     <string name="title_enabled">启用虚拟定位</string>
     <string name="title_mdm_enabled">允许 MDM / 查找我的设备上报</string>
     <string name="desc_mdm_enabled">关闭时不对 MDM 或查找我的设备上报路径使用虚拟位置</string>
+    <string name="title_third_party_enabled">允许第三方应用（Meta / X）</string>
+    <string name="desc_third_party_enabled">关闭时 Facebook、Messenger、Instagram、WhatsApp、Threads、X 等应用获取真实位置</string>
     <string name="hint_lat">纬度 (WGS-84, -90 ~ 90)</string>
     <string name="hint_lng">经度 (WGS-84, -180 ~ 180)</string>
     <string name="hint_alt">海拔 (米)</string>
@@ -21,7 +23,8 @@
     <string name="read_failed">读取配置失败：%1$s</string>
 
     <string name="status_on">已启用 · %1$.6f, %2$.6f</string>
-    <string name="status_off">已关闭（Google 应用将获取真实位置）</string>
-    <string name="hint_header">仅影响 Google 系应用，坐标系为 WGS-84</string>
-    <string name="hint_disclosure">总开关关闭时全部停用；MDM 默认关闭。GMS 自身上报路径（Location Sharing Reporter、Location History、FMD Spot，以及覆盖到的 MDM）使用虚拟位置。其他应用通过 GMS Fused 请求时仍为真实位置，共享的 Fused 交付路径不会被全局改写。语义 Hook 为主，直接 Location 上报 Hook 为回退；GMS 更新可能导致混淆后的 ULR Hook 失效。</string>
+    <string name="status_third_party_off">（第三方应用已关闭）</string>
+    <string name="status_off">已关闭（目标应用将获取真实位置）</string>
+    <string name="hint_header">仅影响 Google 系与 Meta / X 系应用，坐标系为 WGS-84</string>
+    <string name="hint_disclosure">总开关关闭时全部停用；MDM 默认关闭，第三方应用开关默认开启。GMS 自身上报路径（Location Sharing Reporter、Location History、FMD Spot，以及覆盖到的 MDM）使用虚拟位置；Google 消费者进程与 Meta / X 系应用通过 Location getter 读取虚拟坐标。其他应用通过 GMS Fused 请求时仍为真实位置，共享的 Fused 交付路径不会被全局改写。语义 Hook 为主，直接 Location 上报 Hook 为回退；GMS 更新可能导致混淆后的 ULR Hook 失效。</string>
 </resources>
