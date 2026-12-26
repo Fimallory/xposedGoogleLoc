@@ -3,6 +3,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 ![Xposed API](https://img.shields.io/badge/Xposed%20API-102-informational)
 ![minSdk](https://img.shields.io/badge/minSdk-26-green)
+![LinuxDo](https://img.shields.io/badge/LINUX%20DO-%E6%96%B0%E7%9A%84%E7%90%86%E6%83%B3%E5%9E%8B%E7%A4%BE%E5%8C%BA-f8c12c)
 
 一个基于 **LibXposed API 102** 的 Xposed / LSPosed 模块，只让 **Google 系应用**与 **Meta / X 系应用**在特定的位置读取或上报路径上使用伪造的 WGS-84 坐标，而不影响其他应用通过 GMS Fused 拿到真实位置。
 
